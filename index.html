@@ -28,9 +28,13 @@ h1 span{color:var(--green)}
 .sub{margin:10px 0 20px;text-align:center;color:#fff;font-weight:500}
 .card{background:#fff;border-radius:28px;padding:22px 20px;box-shadow:0 8px 0 rgba(0,0,0,.28)}
 label{display:block;font-size:.85rem;font-weight:800;margin:14px 0 6px}
-input[type=text],input[type=tel]{width:100%;padding:13px 16px;font:600 1rem Poppins,system-ui,sans-serif;color:var(--navy);
+input[type=text],input[type=tel],select{width:100%;padding:13px 16px;font:600 1rem Poppins,system-ui,sans-serif;color:var(--navy);
 border:3px solid #e3e5ee;border-radius:16px;outline:0;background:#f7f8fc}
-input:focus{border-color:var(--blue);background:#fff}
+input:focus,select:focus{border-color:var(--blue);background:#fff}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:44px;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23252d51' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:right 16px center}
+select:invalid,select option[value=""]{color:#8a8fa8}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:3px solid var(--c);color:var(--c);background:#fff;border-radius:999px;padding:8px 14px;font:800 .82rem Poppins,system-ui,sans-serif;cursor:pointer;transition:transform .15s}
 .chip:active{transform:scale(.94)}
@@ -73,8 +77,8 @@ background:#fff;border:6px solid var(--gold);display:grid;place-items:center;fon
     <input id="name" type="text" autocomplete="name">
     <label for="phone">WhatsApp number</label>
     <input id="phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
-    <label for="school">School / year</label>
-    <input id="school" type="text" placeholder="e.g. Grade 12">
+    <label for="school">Grade</label>
+    <select id="school" required><option value="" selected disabled>Select your grade</option></select>
     <label>Certificate type</label>
     <div class="chips" id="certChips"></div>
     <label for="city">Area / city</label>
@@ -120,7 +124,8 @@ const SLICES = [         // 8 slices; short label on the wheel, full name for th
   {label:"Tote + Notebook", prize:"Tote Bag + Notebook"},
   {label:"Gift Bag + Key Chain\n+ Pen", prize:"Gift Bag + Key Chain + Pen"}
 ];
-const CERTS = ["General Secondary Certificate","Egyptian Baccalaureate","STEM","American","IG"];
+const CERTS = ["Thanawya Amma","Azhar Certificate","Egyptian Baccalaureate","STEM","American","IG"];
+const GRADES = ["Grade 10","Grade 11","Grade 12","Graduate"];   // dropdown options for "Grade"
 const DEMO_WEIGHTS = {"Thermal Mug":40,"Tote Bag + Notebook":100,"Waist Bag":40,"Gift Bag + Key Chain + Pen":100};
 /* ================== */
 
@@ -141,6 +146,7 @@ function makeChips(boxId, list, onPick){
 }
 makeChips("chips", FACULTIES, n=>faculty=n);
 makeChips("certChips", CERTS, n=>cert=n);
+GRADES.forEach(g=>{ const o=document.createElement("option"); o.value=o.textContent=g; $("school").appendChild(o); });
 
 const cv = $("wheel"), ctx = cv.getContext("2d"), N = SLICES.length, A = 2*Math.PI/N;
 function draw(){
