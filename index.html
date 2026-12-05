@@ -30,6 +30,9 @@ h1 span{color:var(--green)}
 label{display:block;font-size:.85rem;font-weight:800;margin:14px 0 6px}
 input[type=text],input[type=tel],select{width:100%;padding:13px 16px;font:600 1rem Poppins,system-ui,sans-serif;color:var(--navy);
 border:3px solid #e3e5ee;border-radius:16px;outline:0;background:#f7f8fc}
+.phonewrap{display:flex;align-items:stretch}
+.phonewrap .cc{display:flex;align-items:center;padding:0 14px;font:700 1rem Poppins,system-ui,sans-serif;color:#fff;background:var(--navy);border-radius:16px 0 0 16px;letter-spacing:.02em}
+.phonewrap input{border-radius:0 16px 16px 0;min-width:0}
 input:focus,select:focus{border-color:var(--blue);background:#fff}
 select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:44px;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23252d51' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -76,7 +79,7 @@ background:#fff;border:6px solid var(--gold);display:grid;place-items:center;fon
     <label for="name">Your name</label>
     <input id="name" type="text" autocomplete="name">
     <label for="phone">WhatsApp number</label>
-    <input id="phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+    <div class="phonewrap"><span class="cc">+20</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="1xxxxxxxxx" maxlength="20"></div>
     <label for="school">Grade</label>
     <select id="school" required><option value="" selected disabled>Select your grade</option></select>
     <label>Certificate type</label>
@@ -108,7 +111,7 @@ background:#fff;border:6px solid var(--gold);display:grid;place-items:center;fon
 
 <script>
 /* ===== CONFIG ===== */
-const DEBUG = true;     // shows technical error details. Set to false before the event.
+const DEBUG = false;     // shows technical error details. Set to false before the event.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyucUfKr8s8omGqZ515XNn2jXCtmNdekUp9BqdOOMkiqL1MJ4n2hdFFZQaKtFZgj-eF/exec";   // paste your Google Apps Script web app URL here. Leave empty for demo mode.
 const FACULTIES = [      // chip label, color
   ["Applied Arts","#612b7b"],["Engineering","#ba224a"],["Nursing","#126ab3"],
@@ -124,8 +127,8 @@ const SLICES = [         // 8 slices; short label on the wheel, full name for th
   {label:"Tote + Notebook", prize:"Tote Bag + Notebook"},
   {label:"Gift Bag + Key Chain\n+ Pen", prize:"Gift Bag + Key Chain + Pen"}
 ];
-const CERTS = ["Thanawya Amma","Azhar Certificate","Egyptian Baccalaureate","STEM","American","IG"];
-const GRADES = ["Grade 10","Grade 11","Grade 12","Graduate"];   // dropdown options for "Grade"
+const CERTS = ["Thanawya Amma","Azhar Certificate","Egyptian Baccalaureate","STEM","American","IG","IB"];
+const GRADES = ["Grade 9","Grade 10","Grade 11","Grade 12","Graduate"];   // dropdown options for "Grade"
 const DEMO_WEIGHTS = {"Thermal Mug":40,"Tote Bag + Notebook":100,"Waist Bag":40,"Gift Bag + Key Chain + Pen":100};
 /* ================== */
 
@@ -179,11 +182,29 @@ function demoDraw(){
 }
 
 let result = null, rot = 0;
+const LOCK_DEVICE = true;   // one play per phone/browser. Set to false if you test on the same phone.
+function played(){ try{ return !!localStorage.getItem("sw_played"); }catch(e){ return false; } }
+function markPlayed(){ try{ localStorage.setItem("sw_played", String(Date.now())); }catch(e){} }
 
 $("go").onclick = async () => {
-  const d = {name:$("name").value.trim(), phone:$("phone").value.trim(), school:$("school").value.trim(), city:$("city").value.trim(), cert:cert, faculty:faculty};
-  const digits = d.phone.replace(/\D/g,"");
-  if(d.name.length<2 || digits.length<10 || !d.school || !d.city || !d.cert || !d.faculty){ $("err").textContent="Please fill in everything and pick one option."; return; }
+  const d = {name:$("name").value.trim(), phone:"+20"+$("phone").value.replace(/\D/g,"").slice(-10), school:$("school").value.trim(), city:$("city").value.trim(), cert:cert, faculty:faculty};
+  const digits = $("phone").value.replace(/\D/g,"");
+  const mob = digits.slice(-10);   // accepts 1012345678, 01012345678 or +20 / 0020 prefixes
+  const fail = (msg, id) => { $("err").textContent = msg; const el = id && $(id); if(el && el.focus){ el.focus(); if(el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"}); } };
+  const missing = [];
+  if(!d.name) missing.push("your name");
+  if(!digits) missing.push("your WhatsApp number");
+  if(!d.school) missing.push("your grade");
+  if(!d.cert) missing.push("your certificate type");
+  if(!d.city) missing.push("your area / city");
+  if(!d.faculty) missing.push("the faculty you are interested in");
+  if(missing.length){ return fail("Please fill in: " + missing.join(", ") + ".", !d.name ? "name" : !digits ? "phone" : !d.school ? "school" : !d.city ? "city" : null); }
+  if(d.name.split(/\s+/).filter(Boolean).length<2){ return fail("Please write your first and last name (at least two words).", "name"); }
+  if(digits.length<10){ return fail("Your number is too short. After +20, enter 10 digits, for example 1012345678.", "phone"); }
+  if(digits.length>14){ return fail("Your number is too long. After +20, enter 10 digits, for example 1012345678.", "phone"); }
+  if(!/^1[0125]/.test(mob)){ return fail("Egyptian mobile numbers start with 010, 011, 012 or 015. Please check your number.", "phone"); }
+  if(new Set(mob.slice(2)).size<=2){ return fail("This number does not look real. Please enter your own WhatsApp number.", "phone"); }
+  if(LOCK_DEVICE && played()){ return fail("This phone has already been used to play (one play per person). If this is a mistake, please talk to our team."); }
   $("err").textContent=""; $("go").disabled=true; $("go").textContent="One sec...";
   try{
     if(SCRIPT_URL){
@@ -197,12 +218,17 @@ $("go").onclick = async () => {
   }catch(e){ result = {ok:false,error:"network",detail:String(e)}; }
   if(!result.ok){
     $("go").disabled=false; $("go").textContent="Let's spin!";
-    $("err").textContent = result.error==="duplicate" ? "This number has already played. Thank you!" :
-      result.error==="soldout" ? "All gifts are gone. Please talk to our team." :
-      result.error==="server" ? "Server problem. Please tell our team. (" + (result.detail||"").slice(0,80) + ")" :
-      "Connection problem. Please try again." + (DEBUG && result.detail ? " [" + result.detail + "]" : "");
+    $("err").textContent =
+      result.error==="duplicate_phone" || result.error==="duplicate" ? "This WhatsApp number has already played. Each person can play once. If this is a mistake, please talk to our team." :
+      result.error==="duplicate_name" ? "Someone with this name has already played. If that was you, thank you! If not, please write your full name as it is on your ID, or talk to our team." :
+      result.error==="badphone" ? "This number is not a valid Egyptian mobile. It must start with 010, 011, 012 or 015 and have 11 digits." :
+      result.error==="badname" ? "Please write your first and last name (at least two words)." :
+      result.error==="soldout" ? "All the gifts are gone. Please talk to our team." :
+      result.error==="server" ? "Something went wrong on our side. Please tell our team." + (DEBUG ? " (" + (result.detail||"").slice(0,80) + ")" : "") :
+      "No internet connection to our server. Please check your connection and try again." + (DEBUG && result.detail ? " [" + result.detail + "]" : "");
     return;
   }
+  markPlayed();
   $("formCard").style.display="none"; $("game").style.display="block";
 };
 
